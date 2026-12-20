@@ -16,9 +16,9 @@ build/
 .coverage
 htmlcov/
 
-# 本地原始市场数据与中间缓存目录
-data/
-tmp_outputs/
+# 本地原始市场数据与中间缓存目录（仅忽略仓库根目录 data/）
+/data/
+/tmp_outputs/
 *.parquet
 *.feather
 
