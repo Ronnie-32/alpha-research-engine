@@ -19,8 +19,12 @@ htmlcov/
 # 本地原始市场数据与中间缓存目录（仅忽略仓库根目录 data/）
 /data/
 /tmp_outputs/
+/private_prep/
 *.parquet
 *.feather
+
+# Jupyter Notebook 检查点
+.ipynb_checkpoints/
 
 # 操作系统与编辑器文件
 .DS_Store

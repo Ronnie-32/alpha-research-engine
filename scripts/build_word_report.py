@@ -199,8 +199,14 @@ def build_report(root_dir: Path) -> Path:
     exp_df = pd.read_csv(tables_dir / "exposure_audit.csv")
     vix_df = pd.read_csv(tables_dir / "vix_regime_performance.csv")
     dsr_df = pd.read_csv(tables_dir / "overfitting_dsr_audit.csv")
+    us_cn_df = pd.read_csv(tables_dir / "us_vs_cn_factor_comparison.csv")
+    cn_strat_df = pd.read_csv(tables_dir / "cn_strategy_performance.csv")
+    cn_model_df = pd.read_csv(tables_dir / "cn_model_comparison.csv")
+    with (tables_dir / "cn_experiment_summary.json").open("r", encoding="utf-8") as handle:
+        cn_summary = json.load(handle)
 
     ds = summary["dataset"]
+    cn_ds = cn_summary["dataset"]
     cov = summary["covariance_summary"]
     ovf = summary["overfitting_audit"]
 
@@ -250,15 +256,16 @@ def build_report(root_dir: Path) -> Path:
     _set_run_font(r_sub, east_asia_font="宋体", size_pt=11.0, bold=False)
 
     # 摘要与关键词
+    cn_eq_strat = cn_strat_df[cn_strat_df["strategy"] == "CSI300_Enhanced_EqualWeight"].iloc[0]
     _add_body_paragraph(
         doc,
-        f"本文基于 {ds['start_date']} 至 {ds['end_date']} 期间美国标普 500 指数覆盖全部 11 个 GICS 行业的 {ds['n_tickers']} 只高流动性核心成分股真实日频行情数据（共 {ds['n_trading_days']} 个交易日）以及 Kenneth French 官方日频风险因子数据，构建了一套端到端、可完全复现的机构级定量研究与组合管理框架（alpha-research-engine）。研究系统实现了横跨动量反转、特质风险、极差与高阶矩、市场微观结构、系统风险异象以及滚动主成分统计套利 6 大经济维度的 24 个截面因子，在严格零前视偏差与标签重叠清理（PurgedKFold 与标签结束日期隔离）约束下，于 {ds['oos_start_date']} 至 {ds['oos_end_date']} 样本外区间（{ds['oos_trading_days']} 个交易日，{ds['n_retrains']} 次滚动重训练）展开 7 类线性、正则化、树模型与集成神经网络横截面收益预测竞赛。在组合构建阶段，本文采用 Ledoit-Wolf 解析收缩协方差矩阵显著降低高维协方差估计病态性（样本协方差中位条件数由 {cov['median_cond_sample']:.1f} 降至 {cov['median_cond_lw']:.1f}），并通过 CVXPY 求解嵌入 Grinold-Kahn 信号映射、美元中性、市场 Beta 中性、11 行业中性、L1 换手惩罚与流动性加权二次冲击成本的凸二次规划问题。在计入单边 5 bps 线性滑点与平方根市场冲击成本后，Convex QP 策略实现净年化收益 {_fmt_pct(qp_row['net_cagr'])}、净年化波动率 {_fmt_pct(qp_row['net_vol'])}、净夏普比率 {_fmt_num(qp_row['net_sharpe'])}、最大回撤 {_fmt_pct(qp_row['max_drawdown'])}，年化单边换手率较传统十分位多空组合（{_fmt_num(dec_row['ann_turnover_one_way'])}x）大幅压缩至 {_fmt_num(qp_row['ann_turnover_one_way'])}x。Fama-French 五因子叠加动量因子（FF6）归因回归显示，该组合取得 {_fmt_pct(qp_ff6['alpha_ann'])} 年化净 Alpha（Newey-West HAC t = {_fmt_num(qp_ff6['alpha_nw_tstat'])}，p = {qp_ff6['alpha_nw_pval']:.4f}），且实际实现市场 Beta 为 {_fmt_num(qp_exp['realized_spy_beta'], 3)}。进一步基于 {ovf['n_trials']} 个候选策略与 {ovf['cscv_n_combinations']} 种组合对称交叉验证（CSCV）划分的多重检验审计测得回测过拟合概率 PBO = {_fmt_pct(ovf['cscv_pbo'], 1)}，Convex QP 策略的紧缩夏普比率 DSR = {_fmt_num(qp_dsr['dsr'], 3)}。",
+        f"本文基于 {ds['start_date']} 至 {ds['end_date']} 期间美国标普 500 指数覆盖全部 11 个 GICS 行业的 {ds['n_tickers']} 只高流动性核心成分股真实日频行情数据（共 {ds['n_trading_days']} 个交易日）、Kenneth French 官方日频风险因子数据，以及 {cn_ds['start_date']} 至 {cn_ds['end_date']} 期间中国 A 股沪深 300 覆盖 8 大主要行业的 {cn_ds['n_tickers']} 只代表成分股（共 {cn_ds['n_trading_days']} 个交易日）与华泰柏瑞沪深 300 ETF（510300.SS），构建了一套端到端、可复现的跨市场定量研究框架（alpha-research-engine）。研究系统实现了横跨动量反转、特质风险、极差与高阶矩、市场微观结构、系统风险异象以及滚动主成分统计套利 6 大经济维度的 24 个截面因子，在严格零前视偏差与标签重叠清理（PurgedKFold 与标签结束日期隔离）约束下，于美股 {ds['oos_start_date']} 至 {ds['oos_end_date']} 样本外区间（{ds['oos_trading_days']} 个交易日，{ds['n_retrains']} 次滚动重训练）展开 7 类线性、正则化、树模型与集成神经网络横截面收益预测竞赛。在组合构建阶段，本文采用 Ledoit-Wolf 解析收缩协方差矩阵显著降低高维协方差估计病态性（样本协方差中位条件数由 {cov['median_cond_sample']:.1f} 降至 {cov['median_cond_lw']:.1f}），并通过 CVXPY 求解嵌入 Grinold-Kahn 信号映射、美元中性、市场 Beta 中性、11 行业中性、L1 换手惩罚与流动性加权二次冲击成本的凸二次规划问题。在计入单边 5 bps 线性滑点与平方根市场冲击成本后，美股 Convex QP 策略实现净年化收益 {_fmt_pct(qp_row['net_cagr'])}、净年化波动率 {_fmt_pct(qp_row['net_vol'])}、净夏普比率 {_fmt_num(qp_row['net_sharpe'])}、最大回撤 {_fmt_pct(qp_row['max_drawdown'])}，年化单边换手率较传统十分位多空组合（{_fmt_num(dec_row['ann_turnover_one_way'])}x）大幅压缩至 {_fmt_num(qp_row['ann_turnover_one_way'])}x。Fama-French 五因子叠加动量因子（FF6）归因回归显示，该组合取得 {_fmt_pct(qp_ff6['alpha_ann'])} 年化净 Alpha（Newey-West HAC t = {_fmt_num(qp_ff6['alpha_nw_tstat'])}，p = {qp_ff6['alpha_nw_pval']:.4f}），实现 SPY 市场 Beta 为 {_fmt_num(qp_exp['realized_spy_beta'], 3)}；基于 {ovf['n_trials']} 个候选策略与 {ovf['cscv_n_combinations']} 种组合对称交叉验证（CSCV）划分的多重检验审计测得回测过拟合概率 PBO = {_fmt_pct(ovf['cscv_pbo'], 1)}，Convex QP 策略紧缩夏普比率 DSR = {_fmt_num(qp_dsr['dsr'], 3)}。进一步将同一 24 因子库迁移至中国 A 股沪深 300 市场后，低波动与彩票效应因子在卖空约束环境下由负转正；在严格模拟 T+1、主板 10% 与创业板 20% 涨跌停拦截及卖出单边 5 bps 印花税后，沪深 300 行业中性增强组合在 {cn_ds['oos_start_date']} 至 {cn_ds['oos_end_date']} 样本外实现 {_fmt_pct(cn_eq_strat['excess_ann_ret'])} 年化超额收益与 {_fmt_num(cn_eq_strat['information_ratio'], 2)} 信息比率。",
         indent=True,
         bold_prefix="摘要：",
     )
     _add_body_paragraph(
         doc,
-        "实证资产定价；横截面机器学习；PurgedKFold；Ledoit-Wolf 收缩估计；凸组合优化；Fama-French 归因；Deflated Sharpe Ratio",
+        "实证资产定价；横截面机器学习；PurgedKFold；Ledoit-Wolf 收缩估计；凸组合优化；Fama-French 归因；Deflated Sharpe Ratio；中美跨市场对照",
         indent=True,
         bold_prefix="关键词：",
         space_after_pt=10.0,
@@ -498,11 +505,77 @@ def build_report(root_dir: Path) -> Path:
         "图 6：基于 15 个真实候选策略与 924 种 CSCV 对称划分的样本外相对排名 Logit 分布（a）以及各候选配置的观测净夏普比率与 Deflated Sharpe Ratio 对比（b）。",
     )
 
-    # 七、局限性讨论与未来拓展方向
-    _add_heading_custom(doc, "七、研究局限性与未来拓展方向", level=1)
+    # 七、中美双市场实证对照：中国 A 股沪深 300 因子异象反转与交易制度摩擦
+    _add_heading_custom(doc, "七、中美双市场实证对照：中国 A 股沪深 300 因子异象与交易摩擦", level=1)
+    _add_heading_custom(doc, "7.1 卖空约束下的因子溢价镜像反转", level=2)
     _add_body_paragraph(
         doc,
-        "严谨的定量研究必须正面审视实证边界条件。第一，本文基于公开 Yahoo Finance 数据源选取当前标普 500 指数内高流动性核心成分股构建静态标的池，不可避免存在一定程度的幸存者偏差（Survivorship Bias）。需要区分的是，幸存者偏差主要系统性抬高纯多头组合的绝对收益，而在行业中性与美元中性的多空横截面组合中，多头腿与空头腿同处该大盘蓝筹池内，偏差在相对排序层面得到部分抵消，但在真实机构实盘部署前仍需迁移至 CRSP / Compustat Point-in-Time 历史动态成分股数据库进行复验。第二，本文当前回测使用日频收盘价信号叠加基于日均成交额与波动率的平方根冲击模型，未来可接入日内高频限价订单簿（LOB）逐笔数据，将组合优化拓展至多期动态规划（Multi-Period Convex Optimization）与最优执行调度（Almgren-Chriss / VWAP 切片），并引入财报基本面与自然语言情感另类因子进一步拓宽正交 Alpha 来源。"
+        f"为跨市场检验套利不对称与卖空约束对特质波动率及彩票效应的驱动机制（Stambaugh, Yu & Yuan, 2015；Liu, Stambaugh & Yuan, 2019），本文将同一套 24 因子库、行业中性化预处理与 Walk-Forward 流程迁移至中国 A 股市场，选取沪深 300 指数内覆盖 8 大主要行业（每行业 7 只）的 {cn_ds['n_tickers']} 只高流动性代表成分股（{cn_ds['start_date']} 至 {cn_ds['end_date']}，共 {cn_ds['n_trading_days']} 个交易日），以华泰柏瑞沪深 300 ETF（510300.SS）作为市场基准。表 7 列出了美股标普 500 与中国 A 股沪深 300 之间 ICIR 分化最显著的前 10 个因子。"
+    )
+
+    top_diff = (
+        us_cn_df.assign(abs_diff=us_cn_df["icir_diff_cn_minus_us"].abs())
+        .sort_values("abs_diff", ascending=False)
+        .head(10)
+    )
+    cn_cmp_rows = [
+        [
+            str(r["factor"]),
+            str(r["category"]),
+            f"{r['us_icir']:.3f} ({r['us_nw_tstat']:.2f})",
+            f"{r['cn_icir']:.3f} ({r['cn_nw_tstat']:.2f})",
+            f"{r['icir_diff_cn_minus_us']:+.3f}",
+        ]
+        for _, r in top_diff.iterrows()
+    ]
+    _add_academic_table(
+        doc,
+        "表 7：美股 S&P 500 与中国 A 股沪深 300 因子 ICIR 分化最显著的前 10 个因子（括号内为 Newey-West t 值）",
+        ["因子名称", "经济维度", "美股 ICIR (NW-t)", "A 股 ICIR (NW-t)", "ICIR 差值 (CN-US)"],
+        cn_cmp_rows,
+    )
+    _add_body_paragraph(
+        doc,
+        "中美双市场对照呈现清晰的对称性：在机构深度覆盖、融券便利的美股标普 500 大盘蓝筹样本中，parkinson_vol_21d、garman_klass_vol_21d、ivol_63d 与 max_ret_21d 等低波动和彩票效应因子全部呈显著负向 IC；在卖空受限且个人投资者交易活跃的中国 A 股沪深 300 中，这组因子全面翻转为正向显著（ICIR 提升 +0.167 至 +0.225），而 52 周高点比值 high_52w_ratio（ICIR = +0.149，NW-t = +2.88）与量价相关性 pv_corr_21d（ICIR = +0.138，NW-t = +2.88）位居全部 24 因子前列；相对地，微观结构价差因子 corwin_schultz_spread_21d 在 A 股翻转为负向显著（ICIR = -0.123，NW-t = -2.44）。"
+    )
+
+    _add_heading_custom(doc, "7.2 含 T+1、涨跌停拦截与单边印花税的沪深 300 指数增强实证", level=2)
+    cn_eq_m = cn_model_df[cn_model_df["model"] == "EqualWeight"].iloc[0]
+    _add_body_paragraph(
+        doc,
+        f"由于中国 A 股融券成本高昂且券源受限，实务中权益量化核心形态为行业中性纯多头指数增强组合。在 {cn_ds['oos_start_date']} 至 {cn_ds['oos_end_date']} 样本外区间（{cn_ds['oos_trading_days']} 个交易日），回测严格纳入 T+1 持仓约束、主板 ±10% 与创业板（300xxx.SZ）±20% 涨跌停封板拦截规则（涨停封板禁止买入、跌停封板禁止卖出），以及买入 5 bps 佣金滑点与卖出 10 bps 综合费率（含 5 bps 证券交易印花税）。由于 2016–2020 训练期属于大盘核心资产成长单边行情，而 2021 年之后切换为低波动与高股息风格主导，零参数经济学先验模型 EqualWeight 在样本外取得 {_fmt_num(cn_eq_m['mean_oos_rank_ic'], 4)} 的平均 Rank IC（ICIR = {_fmt_num(cn_eq_m['icir'], 3)}，NW-t = {_fmt_num(cn_eq_m['ic_nw_tstat'], 2)}，胜率 {_fmt_pct(cn_eq_m['ic_hit_rate'], 1)}），对应的行业中性增强组合实现 {_fmt_pct(cn_eq_strat['excess_ann_ret'])} 年化超额收益与 {_fmt_num(cn_eq_strat['information_ratio'], 2)} 信息比率，印证了 DeMiguel, Garlappi & Uppal (2009) 关于参数估计误差在市场结构剧烈迁移时可能削弱监督估计器样本外表现的经典发现。"
+    )
+
+    cn_s_rows = [
+        [
+            str(r["strategy"]),
+            _fmt_pct(r["net_cagr"]),
+            _fmt_pct(r["bench_cagr"]),
+            _fmt_pct(r["excess_ann_ret"]),
+            _fmt_pct(r["tracking_error"]),
+            _fmt_num(r["information_ratio"], 2),
+            _fmt_num(r["ann_turnover_one_way"], 2),
+            f"{int(r['limit_up_blocked'])} / {int(r['limit_down_blocked'])}",
+        ]
+        for _, r in cn_strat_df.iterrows()
+    ]
+    _add_academic_table(
+        doc,
+        "表 8：中国 A 股沪深 300 行业中性纯多头指数增强样本外实证绩效（含 T+1、涨跌停拦截与卖出单边 5 bps 印花税）",
+        ["策略名称", "净年化", "基准年化", "年化超额", "跟踪误差", "信息比率", "年化换手", "涨/跌停拦截"],
+        cn_s_rows,
+    )
+    _add_figure(
+        doc,
+        figures_dir / "fig7_us_vs_cn_comparison.png",
+        "图 7：中美双市场 24 个横截面因子 ICIR 哑铃对照（a）与中国 A 股沪深 300 行业中性增强组合相对 510300.SS 的累计超额净值（b）。",
+    )
+
+    # 八、局限性讨论与未来拓展方向
+    _add_heading_custom(doc, "八、研究局限性与未来拓展方向", level=1)
+    _add_body_paragraph(
+        doc,
+        "严谨的定量研究必须正面审视实证边界条件。第一，本文基于公开 Yahoo Finance 数据源选取当前标普 500 与沪深 300 指数内高流动性代表股构建静态标的池，不可避免存在一定程度的幸存者偏差（Survivorship Bias）。幸存者偏差主要系统性抬高纯多头组合的绝对收益，而在行业中性与美元中性的美股多空横截面组合中，多头腿与空头腿同处该大盘蓝筹池内，偏差在相对排序层面得到部分抵消；在真实机构实盘部署前仍需迁移至 CRSP / Compustat 或 A 股 Point-in-Time 历史动态成分股数据库进行复验。第二，本文当前回测使用日频收盘价信号叠加基于日均成交额与波动率的平方根冲击模型，以及 A 股 T+1、涨跌停拦截与单边印花税规则；后续可接入日内高频限价订单簿（LOB）逐笔数据，将组合优化拓展至多期动态规划（Multi-Period Convex Optimization）与最优执行调度（Almgren-Chriss / VWAP 切片），并引入带指数衰减权重的滚动回归及财报基本面另类因子进一步拓宽正交 Alpha 来源。"
     )
 
     # 参考文献
@@ -526,6 +599,8 @@ def build_report(root_dir: Path) -> Path:
         "[16] Stambaugh, R. F., Yu, J., & Yuan, Y. (2015). Arbitrage asymmetry and the idiosyncratic volatility puzzle. Journal of Finance, 70(5), 1903-1948.",
         "[17] Gârleanu, N., & Pedersen, L. H. (2013). Dynamic trading with predictable returns and transaction costs. Journal of Finance, 68(6), 2309-2340.",
         "[18] Kozak, S., Nagel, S., & Santosh, S. (2020). Shrinking the cross-section. Journal of Financial Economics, 135(2), 271-292.",
+        "[19] DeMiguel, V., Garlappi, L., & Uppal, R. (2009). Optimal versus naive diversification: How inefficient is the 1/N portfolio strategy? Review of Financial Studies, 22(5), 1915-1953.",
+        "[20] Liu, J., Stambaugh, R. F., & Yuan, Y. (2019). Size and value in China. Journal of Financial Economics, 134(1), 48-69.",
     ]
     for ref in refs:
         _add_body_paragraph(doc, ref, indent=False, space_after_pt=2.5)
