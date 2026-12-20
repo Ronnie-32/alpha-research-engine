@@ -48,6 +48,11 @@ dev = [
     "pytest>=8.3.0",
     "ruff>=0.7.0",
 ]
+notebooks = [
+    "ipykernel>=6.29.0",
+    "nbconvert>=7.16.0",
+    "nbformat>=5.10.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/Ronnie-32/alpha-research-engine"
