@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alpha-research-engine"
+version = "1.0.0"
+description = "Institutional-grade cross-sectional equity alpha discovery, leakage-free validation, and transaction-cost-aware convex portfolio optimization engine."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Ronnie-32" }]
+keywords = [
+    "quantitative-finance",
+    "empirical-asset-pricing",
+    "portfolio-optimization",
+    "convex-optimization",
+    "machine-learning",
+    "cvxpy",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = [
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "statsmodels>=0.14.2",
+    "cvxpy>=1.5.0",
+    "clarabel>=0.9.0",
+    "lightgbm>=4.5.0",
+    "yfinance>=0.2.50",
+    "pyarrow>=17.0.0",
+    "pyyaml>=6.0.2",
+    "requests>=2.32.0",
+    "matplotlib>=3.9.0",
+    "python-docx>=1.1.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Ronnie-32/alpha-research-engine"
+Repository = "https://github.com/Ronnie-32/alpha-research-engine"
+Issues = "https://github.com/Ronnie-32/alpha-research-engine/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
